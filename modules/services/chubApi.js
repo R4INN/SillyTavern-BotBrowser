@@ -134,9 +134,14 @@ export function transformFullChubCharacter(charData) {
     // Get related lorebooks (valid ones, excluding -1)
     const relatedLorebooks = (node.related_lorebooks || []).filter(id => id > 0);
 
-    // Use project_name if available (this is what Chub shows as the card title)
-    // Fall back to definition.name, then node.name
-    const cardName = definition.project_name || node.project_name || definition.name || node.name || 'Unnamed';
+    // Name handling:
+    // - definition.name = "in-chat name" (the actual character name used in roleplay)
+    // - project_name = display name on Chub website (may differ from in-chat name)
+    // For import, we should use the in-chat name (definition.name) as the character's actual name
+    const inChatName = definition.name || '';
+    const displayName = definition.project_name || node.project_name || node.name || 'Unnamed';
+    // Use in-chat name for import if available, otherwise fall back to display name
+    const cardName = inChatName || displayName;
 
     // Description: Chub's definition.description IS the main character description
     const mainDescription = definition.description || node.description || '';
@@ -161,8 +166,8 @@ export function transformFullChubCharacter(charData) {
 
     console.log('[Bot Browser] Chub field extraction:', {
         cardName,
-        projectName: definition.project_name || node.project_name,
-        definitionName: definition.name,
+        inChatName,
+        displayName,
         descriptionLength: mainDescription.length,
         personalityLength: personalityContent.length,
         creatorNotes: creatorNotes?.substring(0, 100),
@@ -172,6 +177,9 @@ export function transformFullChubCharacter(charData) {
 
     return {
         name: cardName,
+        // Store both names for preview display
+        in_chat_name: inChatName,
+        display_name: displayName,
         description: stDescription,
         personality: '', // We merged personality into description above
         scenario: definition.scenario || node.scenario || '',

@@ -1,7 +1,17 @@
 import { sanitizeImageUrl } from '../utils/utils.js';
 
-export function buildDetailModalHTML(cardName, imageUrl, isLorebook, cardCreator, tags, creator, websiteDesc, description, descPreview, personality, scenario, firstMessage, alternateGreetings, exampleMsg, entries, entriesCount, metadata, isBookmarked = false, isRandom = false, isImported = false, characterExistsInST = false, sourceUrlData = null) {
+export function buildDetailModalHTML(cardName, imageUrl, isLorebook, cardCreator, tags, creator, websiteDesc, description, descPreview, personality, scenario, firstMessage, alternateGreetings, exampleMsg, entries, entriesCount, metadata, isBookmarked = false, isRandom = false, isImported = false, characterExistsInST = false, sourceUrlData = null, inChatName = '', displayName = '') {
     const safeImageUrl = sanitizeImageUrl(imageUrl);
+
+    // Show in-chat name info if it differs from display name
+    const hasInChatName = inChatName && displayName && inChatName !== displayName;
+    const inChatNameHTML = hasInChatName ? `
+                <div class="bot-browser-detail-section">
+                    <div class="bot-browser-detail-creator">
+                        <i class="fa-solid fa-comment-dots"></i>
+                        <span><strong>In-Chat Name:</strong> ${inChatName}</span>
+                    </div>
+                </div>` : '';
 
     // Random buttons HTML (only shown when viewing a random card)
     const randomButtonsHTML = isRandom ? `
@@ -64,6 +74,7 @@ export function buildDetailModalHTML(cardName, imageUrl, isLorebook, cardCreator
                 </div>
 
                 <div class="bot-browser-detail-info">
+                    ${inChatNameHTML}
                     ${buildDetailSections(isLorebook, cardCreator, tags, creator, websiteDesc, description, descPreview, personality, scenario, firstMessage, alternateGreetings, exampleMsg, entries, entriesCount, metadata)}
                 </div>
             </div>

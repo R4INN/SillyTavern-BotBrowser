@@ -6,6 +6,9 @@ export function escapeCardTextFields(fullCard, tags, alternateGreetings, example
 
     return {
         cardName: escapeHTML(fullCard.name),
+        // Include in-chat name and display name for Chub cards
+        inChatName: escapeHTML(fullCard.in_chat_name || ''),
+        displayName: escapeHTML(fullCard.display_name || ''),
         cardCreator: escapeHTML(fullCard.creator || ''),
         websiteDesc: escapeHTML(fullCard.website_description || ''),
         description: escapeHTML(fullCard.description || ''),

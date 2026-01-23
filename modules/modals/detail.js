@@ -317,7 +317,9 @@ function createDetailModal(fullCard, isRandom = false) {
         isRandom,
         isImported,
         characterExistsInST,
-        sourceUrlData
+        sourceUrlData,
+        cardData.inChatName,
+        cardData.displayName
     );
 
     return { detailOverlay, detailModal };
