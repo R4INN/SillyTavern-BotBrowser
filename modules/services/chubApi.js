@@ -139,10 +139,36 @@ export function transformFullChubCharacter(charData) {
     const cardName = definition.project_name || node.project_name || definition.name || node.name || 'Unnamed';
 
     // Description: Chub's definition.description IS the main character description
-    const mainDescription = definition.description || node.description || '';
+    // NOTE: node.description is the WEBSITE description (listing summary), NOT the character definition
+    // We should NOT fall back to node.description here - it should only be used for website_description
+    // ALSO: Some cards have definition.description = tagline (website desc), detect and exclude this
+    let mainDescription = definition.description || '';
+    
+    // Get website description and tagline for comparison
+    const websiteDesc = node.description || '';
+    const tagline = node.tagline || '';
+    
+    // If the description matches the tagline/website description, it's not the real character description
+    // This happens when card creators put the same text in both places or when the API returns wrong data
+    if (mainDescription) {
+        const trimmedMain = mainDescription.trim();
+        const trimmedWebsite = websiteDesc.trim();
+        const trimmedTagline = tagline.trim();
+        
+        if (trimmedMain === trimmedWebsite || 
+            trimmedMain === trimmedTagline ||
+            (trimmedWebsite && trimmedMain.startsWith(trimmedWebsite)) ||
+            (trimmedTagline && trimmedMain.startsWith(trimmedTagline)) ||
+            (trimmedWebsite && trimmedWebsite.startsWith(trimmedMain)) ||
+            (trimmedTagline && trimmedTagline.startsWith(trimmedMain))) {
+            console.log('[Bot Browser] Detected description matches/contains website description, clearing it');
+            mainDescription = '';
+        }
+    }
 
     // Personality: Some cards have additional content here
-    const personalityContent = definition.personality || node.personality || '';
+    // NOTE: Only use definition.personality, NOT node.personality - node.* fields are website metadata
+    const personalityContent = definition.personality || '';
 
     // For ST, combine description + personality if both exist, or just use description
     // Many Chub cards put all content in description, personality is often duplicative or empty
@@ -153,10 +179,12 @@ export function transformFullChubCharacter(charData) {
     }
 
     // Creator notes: Chub uses tagline for this, or dedicated creator_notes field
+    // Use node.description (full website description) before node.tagline (short version)
     const creatorNotes = definition.creator_notes ||
                         node.creator_notes ||
                         node.creatorNotes ||
-                        node.tagline || // Chub's tagline is often the creator's note/summary
+                        node.description ||  // Full website description
+                        node.tagline ||      // Short tagline as last resort
                         '';
 
     console.log('[Bot Browser] Chub field extraction:', {
@@ -174,13 +202,14 @@ export function transformFullChubCharacter(charData) {
         name: cardName,
         description: stDescription,
         personality: '', // We merged personality into description above
-        scenario: definition.scenario || node.scenario || '',
-        first_message: definition.first_message || node.first_message || node.firstMessage || '',
-        mes_example: definition.example_dialogs || node.example_dialogs || node.exampleDialogs || '',
+        // NOTE: Only use definition.* for content fields - node.* fields are website metadata that may contain wrong data
+        scenario: definition.scenario || '',
+        first_message: definition.first_message || '',
+        mes_example: definition.example_dialogs || '',
         creator_notes: creatorNotes,
-        system_prompt: definition.system_prompt || node.system_prompt || node.systemPrompt || '',
-        post_history_instructions: definition.post_history_instructions || node.post_history_instructions || '',
-        alternate_greetings: definition.alternate_greetings || node.alternate_greetings || node.alternateGreetings || [],
+        system_prompt: definition.system_prompt || '',
+        post_history_instructions: definition.post_history_instructions || '',
+        alternate_greetings: definition.alternate_greetings || [],
         // Include embedded lorebook if present and has entries
         // Some cards have empty embedded_lorebook objects that we should ignore
         character_book: (definition.embedded_lorebook?.entries && Object.keys(definition.embedded_lorebook.entries).length > 0)
@@ -195,8 +224,8 @@ export function transformFullChubCharacter(charData) {
         character_version: node.version || '1.0',
         // Store tagline for preview
         tagline: node.tagline || '',
-        // Store website description for display
-        website_description: node.tagline || '',
+        // Store website description for display (node.description is the Chub listing description)
+        website_description: node.description || node.tagline || '',
         extensions: {
             chub: {
                 full_path: node.fullPath,
