@@ -155,14 +155,20 @@ export function transformFullChubCharacter(charData) {
         const trimmedWebsite = websiteDesc.trim();
         const trimmedTagline = tagline.trim();
         
-        if (trimmedMain === trimmedWebsite || 
-            trimmedMain === trimmedTagline ||
-            (trimmedWebsite && trimmedMain.startsWith(trimmedWebsite)) ||
-            (trimmedTagline && trimmedMain.startsWith(trimmedTagline)) ||
-            (trimmedWebsite && trimmedWebsite.startsWith(trimmedMain)) ||
-            (trimmedTagline && trimmedTagline.startsWith(trimmedMain))) {
-            console.log('[Bot Browser] Detected description matches/contains website description, clearing it');
+        // Only clear if exactly equal - don't clear partial matches as they may contain real content
+        if (trimmedMain === trimmedWebsite || trimmedMain === trimmedTagline) {
+            console.log('[Bot Browser] Detected description exactly matches website description, clearing it');
             mainDescription = '';
+        }
+        // If description starts with website desc/tagline, strip the prefix but keep the rest
+        // Only do this if the prefix is substantial (>20 chars) to avoid false positives
+        else if (trimmedWebsite.length > 20 && trimmedMain.startsWith(trimmedWebsite)) {
+            console.log('[Bot Browser] Stripping website description prefix from character description');
+            mainDescription = trimmedMain.substring(trimmedWebsite.length).trim();
+        }
+        else if (trimmedTagline.length > 20 && trimmedMain.startsWith(trimmedTagline)) {
+            console.log('[Bot Browser] Stripping tagline prefix from character description');
+            mainDescription = trimmedMain.substring(trimmedTagline.length).trim();
         }
     }
 
